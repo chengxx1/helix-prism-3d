@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Helix Prism 3D</title>
+    <!-- Official YouTube Playables SDK v1 (VERY FIRST script inside <head>; never overwrite window.ytgame) -->
+    <script src="https://www.youtube.com/game_api/v1"></script>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27p%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%2300f0ff%27%2F%3E%3Cstop%20offset%3D%2755%25%27%20stop-color%3D%27%236366f1%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23fbbf24%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2716%27%20fill%3D%27%230c0a24%27%2F%3E%3Cpolygon%20points%3D%2732%2C8%2054%2C24%2046%2C54%2018%2C54%2010%2C24%27%20fill%3D%27url(%23p)%27%20stroke%3D%27%23a5f3fc%27%20stroke-width%3D%272.5%27%2F%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2726%27%20r%3D%278%27%20fill%3D%27%23fef08a%27%2F%3E%3C%2Fsvg%3E"
+    />
+    <script type="module" crossorigin src="./assets/index-BilPtP54.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-u0Es-cDY.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-CJ_qqX_B.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-canvas-host" aria-label="Helix Prism 3D game arena"></div>
+
+      <div id="hud-root" data-layout="landscape">
+        <!-- Single-DOM Responsive Top/Side HUD (always visible, zero duplicate testids) -->
+        <header class="hud-top" aria-label="Game status and controls">
+          <div class="hud-left-cluster">
+            <div class="brand-badge">
+              <span class="brand-prism-gem" aria-hidden="true"></span>
+              <span class="brand-name">HELIX PRISM <span>3D</span></span>
+            </div>
+
+            <div class="stats-row">
+              <div class="glass-pill stat-card stat-card--score">
+                <span class="stat-label">SCORE</span>
+                <strong id="hud-score" class="stat-value" data-testid="score">0</strong>
+              </div>
+              <div class="glass-pill stat-card stat-card--best">
+                <span class="stat-label">BEST</span>
+                <strong id="hud-best" class="stat-value stat-value--gold" data-testid="best-score">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-center-progress" aria-label="Stage progress">
+            <div class="stage-meta">
+              <span id="hud-stage-label" class="stage-label">STAGE 1</span>
+              <span id="hud-stage-count" class="stage-count">0 / 15</span>
+            </div>
+            <div class="stage-track" role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0" id="hud-stage-bar-wrap">
+              <div id="hud-stage-fill" class="stage-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-right-cluster">
+            <span id="hud-audio-status" class="pill-status" data-testid="audio-status">SFX ON</span>
+            <button
+              type="button"
+              id="btn-bgm"
+              class="pill-btn"
+              data-testid="bgm-btn"
+              aria-label="Toggle background music"
+            >
+              BGM OFF
+            </button>
+            <button
+              type="button"
+              id="btn-pause"
+              class="pill-btn pill-btn--icon"
+              data-testid="pause-btn"
+              aria-label="Pause game"
+            >
+              ❚❚
+            </button>
+          </div>
+        </header>
+
+        <!-- Subtle Landscape Side Hints (purely informational, stays cleanly at bottom-left margin) -->
+        <aside class="hud-desktop-hints" aria-label="Controls guide">
+          <div class="glass-pill hints-card">
+            <span class="hints-title">CONTROLS</span>
+            <div class="hint-row"><span>Rotate</span><strong>Drag / A D / ← →</strong></div>
+            <div class="hint-row"><span>Fever Smash</span><strong>Drop 2+ Floors</strong></div>
+            <div class="hint-row"><span>Pause</span><strong>P / Esc</strong></div>
+          </div>
+        </aside>
+
+        <!-- Live Fever & Combo Callouts (non-blocking, clear of ball) -->
+        <div id="fever-pill" class="fever-pill" aria-live="polite">
+          <span class="fever-flame" aria-hidden="true"></span>
+          <span id="fever-pill-text">FEVER SMASH READY</span>
+        </div>
+
+        <div id="floating-callout" class="floating-callout" aria-live="polite"></div>
+
+        <!-- Screen Pulse Flash (capped <= 3/s, subtle tint) -->
+        <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
+
+        <!-- Title / Start Overlay -->
+        <section id="overlay-title" class="modal-backdrop is-open" data-testid="title-overlay">
+          <div class="modal-card modal-card--title">
+            <div class="modal-kicker">LUMINOUS TWILIGHT EDITION</div>
+            <h1 class="modal-title">HELIX PRISM <span>3D</span></h1>
+            <p class="modal-desc">
+              Twist the crystalline tower to drop through open prism gaps. Chain
+              <strong>2+ floors</strong> to ignite <strong>Fever Smash</strong> and shatter entire
+              platforms — even crimson hazard spikes!
+            </p>
+            <div class="title-metrics">
+              <div class="title-metric-pill">
+                <span>BEST SCORE</span>
+                <strong id="title-best-value">0</strong>
+              </div>
+              <div class="title-metric-pill">
+                <span>BEST STAGE</span>
+                <strong id="title-stage-value">1</strong>
+              </div>
+            </div>
+            <button type="button" id="btn-play" class="cta-btn" data-testid="play-btn">
+              PLAY NOW
+            </button>
+            <div class="modal-foot-hint">Drag horizontally or use A / D / ← / → to spin · Space to start</div>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section id="overlay-pause" class="modal-backdrop" data-testid="pause-overlay">
+          <div class="modal-card">
+            <div id="pause-kicker" class="modal-kicker">PAUSED</div>
+            <h2 id="pause-title" class="modal-title">PRISM <span>HOLD</span></h2>
+            <p id="pause-subtext" class="modal-desc">Tower rotation suspended</p>
+            <div id="pause-actions" class="modal-actions">
+              <button type="button" id="btn-resume" class="cta-btn" data-testid="resume-btn">
+                RESUME
+              </button>
+              <button type="button" id="btn-pause-restart" class="secondary-btn" data-testid="pause-restart-btn">
+                RESTART
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Game Over Overlay -->
+        <section id="overlay-gameover" class="modal-backdrop" data-testid="gameover-overlay">
+          <div class="modal-card">
+            <div class="modal-kicker modal-kicker--danger">PRISM SHATTERED</div>
+            <h2 class="modal-title">RUN <span>COMPLETE</span></h2>
+            <div class="gameover-stats">
+              <div class="go-stat">
+                <span>SCORE</span>
+                <strong id="final-score">0</strong>
+              </div>
+              <div class="go-stat">
+                <span>BEST</span>
+                <strong id="final-best" class="text-gold">0</strong>
+              </div>
+              <div class="go-stat">
+                <span>STAGE</span>
+                <strong id="final-stage">1</strong>
+              </div>
+              <div class="go-stat">
+                <span>FLOORS</span>
+                <strong id="final-floors">0</strong>
+              </div>
+            </div>
+            <button type="button" id="btn-replay" class="cta-btn" data-testid="replay-btn">
+              PLAY AGAIN
+            </button>
+            <div class="modal-foot-hint">Press Space or Enter for instant replay</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </body>
+</html>
